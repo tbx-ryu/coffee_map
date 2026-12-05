@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>全国スペシャルティコーヒー巡りマップ</title>
+  <meta name="description" content="日本全国のスペシャルティコーヒー店舗を地図と一覧で探索し、個人の訪問ログを記録・可視化するWebアプリケーション。">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet & MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="">
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Left Sidebar (PC) / Bottom Sheet (Mobile) -->
+    <aside class="sidebar" id="sidebar" aria-label="店舗一覧とフィルター">
+      <!-- Mobile Sheet Handle -->
+      <button type="button" class="sheet-handle-bar" id="sheet-handle-btn" aria-label="一覧パネルを開閉">
+        <span class="sheet-handle-pill"></span>
+        <span class="sheet-handle-summary" id="mobile-sheet-summary">店舗一覧を表示</span>
+      </button>
+
+      <!-- List View -->
+      <div class="sidebar-list-view" id="sidebar-list-view">
+        <header class="sidebar-header">
+          <div class="brand-row">
+            <div class="brand-title-group">
+              <span class="brand-mark" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+                  <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
+                  <line x1="6" y1="2" x2="6" y2="4"></line>
+                  <line x1="10" y1="2" x2="10" y2="4"></line>
+                  <line x1="14" y1="2" x2="14" y2="4"></line>
+                </svg>
+              </span>
+              <div>
+                <h1 class="brand-title">Coffee Map Japan</h1>
+                <p class="brand-subtitle">全国スペシャルティコーヒー巡り</p>
+              </div>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="icon-btn" id="refresh-logs-btn" title="訪問ログを再読み込み" aria-label="訪問ログを再読み込み">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                  <path d="M21 3v5h-5"></path>
+                </svg>
+              </button>
+              <button type="button" class="icon-btn" id="open-guide-btn" title="連携設定・使い方" aria-label="連携設定・使い方">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="meta-status-row">
+            <span class="meta-badge" id="last-updated-badge">更新: -</span>
+            <span class="sync-status" id="sync-status-text">ログ読込中...</span>
+          </div>
+
+          <!-- Progress Stats -->
+          <div class="stats-grid" aria-label="訪問サマリー">
+            <div class="stat-card">
+              <span class="stat-label">訪問済み</span>
+              <div class="stat-value-row">
+                <strong class="stat-value" id="stat-visited">0</strong>
+                <span class="stat-sub" id="stat-total">/ 0店</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">制覇都道府県</span>
+              <div class="stat-value-row">
+                <strong class="stat-value" id="stat-prefectures">0</strong>
+                <span class="stat-sub">/ 47</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">総訪問回数</span>
+              <div class="stat-value-row">
+                <strong class="stat-value" id="stat-visits">0</strong>
+                <span class="stat-sub">回</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Search & Filter Controls -->
+        <section class="filters-panel" aria-label="検索と絞り込み">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="search-input" placeholder="店名・エリア・受賞歴・特徴で検索..." autocomplete="off">
+            <button type="button" class="search-clear-btn hidden" id="search-clear-btn" aria-label="検索をクリア">&times;</button>
+          </div>
+
+          <!-- Visit Status Tabs -->
+          <div class="segmented-tabs" role="tablist" aria-label="訪問ステータス">
+            <button type="button" class="seg-tab active" data-visit-filter="all" role="tab" aria-selected="true">すべて</button>
+            <button type="button" class="seg-tab" data-visit-filter="visited" role="tab" aria-selected="false">訪問済み</button>
+            <button type="button" class="seg-tab" data-visit-filter="unvisited" role="tab" aria-selected="false">未訪問</button>
+          </div>
+
+          <!-- Select Row: Prefecture & Sort -->
+          <div class="filter-select-row">
+            <label class="select-wrap">
+              <span class="sr-only">都道府県で絞り込み</span>
+              <select id="prefecture-select">
+                <option value="">すべての都道府県</option>
+              </select>
+            </label>
+            <label class="select-wrap">
+              <span class="sr-only">並び替え</span>
+              <select id="sort-select">
+                <option value="id">登録順</option>
+                <option value="prefecture">都道府県順</option>
+                <option value="rating">評価が高い順</option>
+                <option value="visits">訪問回数順</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Tag Chips -->
+          <div class="tag-filter-section">
+            <div class="tag-chips" id="tag-chips" aria-label="タグで絞り込み"></div>
+          </div>
+
+          <!-- Results Meta & Options -->
+          <div class="results-bar">
+            <span class="results-count" id="results-count">0件表示</span>
+            <div class="results-bar-right">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="show-closed-toggle">
+                <span>休業・閉店も表示</span>
+              </label>
+              <button type="button" class="text-link-btn hidden" id="reset-filters-btn">条件クリア</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Store Cards List -->
+        <div class="store-list-scroll" id="store-list" role="list">
+          <div class="empty-state">店舗データを読み込み中です...</div>
+        </div>
+      </div>
+
+      <!-- Detail Slide-Over View -->
+      <div class="sidebar-detail-view hidden" id="sidebar-detail-view" aria-label="店舗詳細">
+        <div class="detail-topbar">
+          <button type="button" class="back-btn" id="detail-back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>一覧に戻る</span>
+          </button>
+          <button type="button" class="icon-btn" id="detail-focus-map-btn" title="地図で中心に表示" aria-label="地図で中心に表示">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+            </svg>
+          </button>
+        </div>
+        <div class="detail-scroll-body" id="detail-content"></div>
+      </div>
+    </aside>
+
+    <!-- Map Stage -->
+    <main class="map-stage">
+      <div id="map" role="application" aria-label="全国スペシャルティコーヒー店舗マップ"></div>
+
+      <!-- Floating Top-Right Controls -->
+      <div class="map-overlay-top-right">
+        <div class="tile-switcher" role="group" aria-label="地図スタイル切替">
+          <button type="button" class="tile-btn active" data-tile="gsi" title="国土地理院 淡色地図">淡色地図</button>
+          <button type="button" class="tile-btn" data-tile="osm" title="OpenStreetMap 標準">OSM</button>
+        </div>
+        <div class="map-tool-group">
+          <button type="button" class="map-tool-btn" id="fit-bounds-btn" title="表示中の店舗全体を見る" aria-label="表示中の店舗全体を見る">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+          </button>
+          <button type="button" class="map-tool-btn" id="locate-me-btn" title="現在地へ移動" aria-label="現在地へ移動">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 2v4"></path>
+              <path d="M12 18v4"></path>
+              <path d="M2 12h4"></path>
+              <path d="M18 12h4"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Map Legend (Bottom-Right on PC) -->
+      <div class="map-legend" aria-label="凡例">
+        <span class="legend-item"><span class="legend-dot dot-visited"></span>訪問済み</span>
+        <span class="legend-item"><span class="legend-dot dot-unvisited"></span>未訪問</span>
+        <span class="legend-item"><span class="legend-dot dot-closed"></span>休業・閉店</span>
+      </div>
+
+      <!-- Desktop Sidebar Toggle -->
+      <button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="サイドバーを開閉" aria-label="サイドバーを開閉">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+    </main>
+  </div>
+
+  <!-- Setup & Help Modal -->
+  <div class="modal-backdrop hidden" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guide-modal-title">Googleフォーム・スプレッドシート連携ガイド</h2>
+        <button type="button" class="icon-btn" id="close-guide-btn" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">
+          <code>js/config.js</code> にGoogleスプレッドシートの公開CSV URLとGoogleフォームURLを設定すると、個人の訪問記録がこのマップに自動反映されます。
+        </p>
+        <ol class="guide-steps">
+          <li><strong>Googleフォーム作成:</strong> 質問「店舗」の選択肢を <code>1: KOFFEE MAMEYA -Kakeru-</code> のように先頭にIDを付けて作成します。</li>
+          <li><strong>スプレッドシート公開:</strong> 回答先スプレッドシートを「ファイル → 共有 → ウェブに公開」から CSV 形式で公開します。</li>
+          <li><strong>設定反映:</strong> <code>js/config.js</code> の <code>VISIT_LOG_CSV_URL</code>・<code>GOOGLE_FORM_URL</code>・<code>GOOGLE_FORM_STORE_ENTRY_ID</code> を記入します。</li>
+        </ol>
+        <div class="modal-demo-box">
+          <div>
+            <strong>動作プレビュー（デモデータ）</strong>
+            <p class="modal-subtext">連携設定前でも、サンプル訪問ログを一時的に読み込んで表示イメージを確認できます。</p>
+          </div>
+          <div class="modal-demo-actions">
+            <button type="button" class="btn-secondary" id="load-demo-logs-btn">サンプルログを試す</button>
+            <button type="button" class="btn-ghost hidden" id="clear-demo-logs-btn">デモを解除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- External Libraries -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js" crossorigin=""></script>
+
+  <!-- App Scripts -->
+  <script src="./js/config.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
