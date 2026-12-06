@@ -63,15 +63,18 @@ python -m http.server 8000
 
 ### 2. Googleフォーム・スプレッドシート連携
 
-詳細な設定手順は [template_googleform.md](./template_googleform.md) を参照してください。
+詳細な設定手順は [template_googleform.md](./template_googleform.md) を参照してください。  
+Webサイト上の「この店の訪問記録を追加」ボタンからのみフォームを開く運用とし、質問「店舗」を **記述式（短文）** にしておくことで、新店舗追加時のフォーム編集は不要になります。
 
-1. Googleフォームを作成し、「店舗」のプルダウン選択肢を `ID: 店名` 形式で登録します。
-2. 回答先スプレッドシートを「ファイル → 共有 → ウェブに公開」から **CSV形式** で公開します。
-3. `js/config.js` に以下を設定します。
+1. Googleフォームを作成し、質問「店舗」を **記述式（短文）** として作成します。
+2. フォームの事前入力リンクから「店舗」質問のパラメータID（`entry.数字`）を取得します。
+3. 回答先スプレッドシートを「ファイル → 共有 → ウェブに公開」から **CSV形式** で公開します。
+4. `js/config.js` に以下を設定します。
    - `VISIT_LOG_CSV_URL`: 公開CSVのURL
    - `GOOGLE_FORM_URL`: GoogleフォームのURL
-   - `GOOGLE_FORM_STORE_ENTRY_ID`: 事前入力リンク用の `entry.数字` パラメータ（任意・推奨）
+   - `GOOGLE_FORM_STORE_ENTRY_ID`: 事前入力リンク用の `entry.数字` パラメータ（必須）
+   - `CSV_COLUMNS`: フォームの質問タイトルと一致させるカラム名マッピング
 
 ### 3. 店舗マスタの更新
 
-`data/stores.json` の更新・新規店舗追加には [template_deepresearch.md](./template_deepresearch.md) のテンプレートを利用できます。既存の訪問ログとの紐づけを維持するため、既存店舗の `id` は変更・削除せず、閉店時は `status` を `"closed"` に更新してください。
+`data/stores.json` の更新・新規店舗追加には [template_deepresearch.md](./template_deepresearch.md) のテンプレートを利用できます。既存の訪問ログとの紐づけを維持するため、既存店舗の `id` は変更・削除せず、閉店時は `status` を `"closed"` に更新してください。`data/stores.json` を更新するだけで、新規店舗の訪問記録リンクも自動で有効になります。

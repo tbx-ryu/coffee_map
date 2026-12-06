@@ -235,7 +235,7 @@
           <code>js/config.js</code> にGoogleスプレッドシートの公開CSV URLとGoogleフォームURLを設定すると、個人の訪問記録がこのマップに自動反映されます。
         </p>
         <ol class="guide-steps">
-          <li><strong>Googleフォーム作成:</strong> 質問「店舗」の選択肢を <code>1: KOFFEE MAMEYA -Kakeru-</code> のように先頭にIDを付けて作成します。</li>
+          <li><strong>Googleフォーム作成:</strong> 質問「店舗」を <strong>記述式（短文）</strong> で作成します（Webサイトのボタンから <code>ID: 店名</code> が自動入力されるため、新店舗追加時のフォーム編集は不要です）。</li>
           <li><strong>スプレッドシート公開:</strong> 回答先スプレッドシートを「ファイル → 共有 → ウェブに公開」から CSV 形式で公開します。</li>
           <li><strong>設定反映:</strong> <code>js/config.js</code> の <code>VISIT_LOG_CSV_URL</code>・<code>GOOGLE_FORM_URL</code>・<code>GOOGLE_FORM_STORE_ENTRY_ID</code> を記入します。</li>
         </ol>

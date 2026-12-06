@@ -206,9 +206,16 @@
     if (!baseUrl) return null;
     const entryId = (CONFIG.GOOGLE_FORM_STORE_ENTRY_ID || '').trim();
     if (!entryId) return baseUrl;
-    const separator = baseUrl.includes('?') ? '&' : '?';
     const storeOptionValue = `${store.id}: ${store.name}`;
-    return `${baseUrl}${separator}usp=pp_url&${encodeURIComponent(entryId)}=${encodeURIComponent(storeOptionValue)}`;
+    try {
+      const url = new URL(baseUrl);
+      url.searchParams.set('usp', 'pp_url');
+      url.searchParams.set(entryId, storeOptionValue);
+      return url.toString();
+    } catch {
+      const separator = baseUrl.includes('?') ? '&' : '?';
+      return `${baseUrl}${separator}usp=pp_url&${encodeURIComponent(entryId)}=${encodeURIComponent(storeOptionValue)}`;
+    }
   }
 
   function buildGoogleMapsUrl(store) {
