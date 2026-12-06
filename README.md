@@ -9,7 +9,7 @@
 ## 主な機能
 
 - **インタラクティブ全国マップ（APIキー不要）**
-  - デフォルトで **国土地理院 淡色地図** を表示し、右上の切替ボタンから **OpenStreetMap 標準** に変更可能
+  - デフォルトで **OpenStreetMap 標準** を表示し、右上の切替ボタンから **国土地理院 淡色地図** に変更可能
   - `Leaflet.markercluster` により、全国の店舗数が増えても視認性を保つクラスタリング表示に対応
   - 訪問済み（緑）／未訪問（テラコッタ）／休業・閉店（グレー）でピンを色分け
   - 表示中店舗への全体フィットおよび現在地移動に対応
@@ -42,12 +42,10 @@
 │   ├── config.js              # 外部URL設定（公開CSV URL・GoogleフォームURL等）
 │   └── app.js                 # 地図描画・データ結合・UI制御ロジック
 ├── data/
-│   └── stores.json            # 初期データ投入（GAS seedFromGitHubStoresJson）およびバックアップ用JSON（Webアプリからは直接参照しません）
-├── gas/
-│   └── merge_stores.gs        # Googleスプレッドシート自動集約＆元ファイル削除用GAS
+│   └── stores.json            # 初期データ／バックアップ用JSON（Webアプリからは直接参照しません）
 ├── spec.md                    # 実装仕様書
 ├── template_googleform.md     # 訪問記録用Googleフォーム・スプレッドシート設定手順
-└── template_deepresearch.md   # Geminiスプレッドシート出力用プロンプトテンプレート
+└── template_deepresearch.md   # Gemini店舗調査・スプレッドシート更新用プロンプトテンプレート
 ```
 
 ## セットアップ・運用方法
@@ -77,20 +75,20 @@ python -m http.server 8000
    - `GOOGLE_FORM_STORE_ENTRY_ID`: 事前入力リンク用の `entry.数字` パラメータ（必須）
    - `CSV_COLUMNS`: フォームの質問タイトルと一致させるカラム名マッピング
 
-### 3. 店舗マスタの追加・更新（Gemini エクスポート ＋ GAS自動集約）
+### 3. 店舗マスタの追加・更新（Googleスプレッドシート直結）
 
-店舗マスタは、**Geminiの「スプレッドシートにエクスポート」→ GASによる自動集約＆元ファイル削除 → 公開CSV読み込み** のみで管理します（Webアプリは `data/stores.json` を読み込まず、集約済み「店舗マスタ」シートの公開CSV `STORE_MASTER_CSV_URL` を直接参照します）。
+Webアプリは `data/stores.json` を読み込まず、`js/config.js` の `STORE_MASTER_CSV_URL` に設定された **「店舗マスタ」Googleスプレッドシートの公開CSVのみ** を直接参照します。
 
 #### 初回セットアップ（1回のみ）
-1. 集約先となるGoogleスプレッドシート（訪問ログと同じスプレッドシートの別タブでも可）を開き、**「拡張機能 → Apps Script」** に [gas/merge_stores.gs](./gas/merge_stores.gs) の内容を貼り付けます。
-2. Googleドライブ上に取り込み待ちファイル用のフォルダ（例：`coffee_map_inbox`）を作成し、フォルダIDをスクリプト内の `CONFIG.INBOX_FOLDER_ID` に設定します。
-3. Apps Script エディタ上で `setupMasterSheet` →（初期18店舗を取り込む場合は）`seedFromGitHubStoresJson` を1回実行します。
-4. 実行トリガーを設定します（併用がおすすめです）：
-   - **即時反映用（Webアプリ）**: 右上の **「デプロイ → 新しいデプロイ → ウェブアプリ」**（実行するユーザー：`自分`／アクセスできるユーザー：`自分のみ`）で公開し、発行されたURLをスマホのブックマーク等に保存します（`doGet()` が動作します）。
-   - **自動回収用（保険）**: トリガー（時計アイコン）から `mergeInboxSpreadsheets` を時間主導型（1日1回など）で登録します。
-5. 「店舗マスタ」タブを「ファイル → 共有 → ウェブに公開」から **CSV形式** で公開し、そのURLを `js/config.js` の `STORE_MASTER_CSV_URL` に設定します。
+1. Googleスプレッドシートに「店舗マスタ」タブを作成し、1行目のヘッダーとして `id`, `name`, `branch`, `prefecture`, `lat`, `lng`, `address`, `access`, `hours`, `closed`, `notes`, `awards`, `features`, `tags`, `status`, `updated_at` を設定します（ヘッダーなしの場合もアプリ側で固定列順として読み込み可能です）。
+2. 「ファイル → 共有 → ウェブに公開」から「店舗マスタ」タブを **CSV形式** で公開し、そのURLを `js/config.js` の `STORE_MASTER_CSV_URL` に設定します。
+3. [template_deepresearch.md](./template_deepresearch.md) のプロンプト（対象スプレッドシートURLとシート名 `店舗マスタ` を記入したもの）を **Googleドキュメントとして Googleドライブ上に保存** しておきます。
 
-#### スマホでの普段の更新フロー
-1. スマホのGeminiで [template_deepresearch.md](./template_deepresearch.md) のプロンプトを使って調査を実行し、出力された表を **「スプレッドシートにエクスポート」** します。
-2. 作成された新規スプレッドシートを Googleドライブの取込用フォルダへ移動します。
-3. 保存しておいた **GAS WebアプリのURLを1タップ** すると即座に「店舗マスタ」へ統合（既存 `id` は上書き・新規は追記・`id` 空欄は自動採番）＆元ファイルがゴミ箱へ移動します（タップし忘れても定期トリガーで自動回収されます）。その後、公開CSV経由でWebマップへ反映されます。
+#### 普段の更新フロー（Gemini Deep Research → スプレッドシート直接反映）
+1. PC・スマホの Gemini アプリから Googleドライブ上のプロンプト用 Googleドキュメントを参照させ、対象エリアや追加条件（例：「九州（福岡・熊本）を中心に5〜8店舗追加して」）だけを指定して実行します。
+2. Gemini が追加確認を挟まずに以下の4ステップを一気通貫で連続実行します：
+   - **ステップ1（事前確認）**: 「店舗マスタ」シートを読み込み、既存店舗との重複防止と現在の最大 `id` を確認
+   - **ステップ2（新規調査）**: 競技会入賞実績・国際品評会（COE / BoP）・業界内の注目度等を基準に新規店舗と座標（`lat` / `lng`）を調査
+   - **ステップ3（既存最新化）**: 閉店・移転・営業時間変更等があれば既存 `id` を維持したまま更新内容を整理（閉店時は `status` を `closed`）
+   - **ステップ4（表出力＆直接反映）**: Markdown表を出力し、続けて Google Sheets ツールで「店舗マスタ」シートの既存フォーマットに合わせて直接行を追加・更新
+3. 公開CSVへの反映（最大5分程度）後、Webアプリが自動で最新データを読み込んでマップ・一覧に表示します。既存の訪問ログとの紐づけを維持するため、既存店舗の `id` は変更・削除しないでください。

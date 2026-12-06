@@ -5,17 +5,11 @@
  */
 window.COFFEE_MAP_CONFIG = {
   /**
-   * GASで集約された「店舗マスタ」Googleスプレッドシートの「ウェブに公開」CSV URL（必須）
+   * 「店舗マスタ」Googleスプレッドシートの「ウェブに公開」CSV URL（必須）
    * このCSVがWebアプリの唯一の店舗マスタデータソースとして読み込まれます。
    * （「店舗マスタ」タブの公開CSV URLに gid=... を合わせて設定してください）
    */
   STORE_MASTER_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT19McKNXpU1cPYMxbkZU7M8boJSH5wVS7-VVWtonKEazTH_TD2Vgt1Wa2cBXvZfEXBD5Ce0F2PiZ5G/pub?gid=522718943&single=true&output=csv',
-
-  /**
-   * 店舗マスタ即時集約用の GAS WebアプリURL（任意・ガイドモーダル内に表示）
-   * ※デプロイ設定「アクセスできるユーザー: 自分のみ」の場合、作者アカウントでのみ実行可能です。
-   */
-  STORE_MERGE_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbygyCfhURUrflSdBW5t30rPgyxWzoVg45jJJQJcHhgkQjwAFWa1ulLrzbNYVdKuF6-M/exec',
 
   /**
    * 「店舗マスタ」CSVのカラム名マッピング

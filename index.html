@@ -183,8 +183,8 @@
       <!-- Floating Top-Right Controls -->
       <div class="map-overlay-top-right">
         <div class="tile-switcher" role="group" aria-label="地図スタイル切替">
-          <button type="button" class="tile-btn active" data-tile="gsi" title="国土地理院 淡色地図">淡色地図</button>
-          <button type="button" class="tile-btn" data-tile="osm" title="OpenStreetMap 標準">OSM</button>
+          <button type="button" class="tile-btn active" data-tile="osm" title="OpenStreetMap 標準">OSM</button>
+          <button type="button" class="tile-btn" data-tile="gsi" title="国土地理院 淡色地図">淡色地図</button>
         </div>
         <div class="map-tool-group">
           <button type="button" class="map-tool-btn" id="fit-bounds-btn" title="表示中の店舗全体を見る" aria-label="表示中の店舗全体を見る">
@@ -236,17 +236,8 @@
         </p>
         <ol class="guide-steps">
           <li><strong>訪問ログ連携:</strong> Googleフォームの質問「店舗」を <strong>記述式（短文）</strong> で作成し、公開CSV URLとフォームURLを <code>js/config.js</code> に設定します。</li>
-          <li><strong>店舗マスタ集約（GAS連携）:</strong> Geminiで出力した新規スプレッドシートをドライブの取込フォルダに入れると、GASが「店舗マスタ」シートへ自動統合して元ファイルを削除し、<code>STORE_MASTER_CSV_URL</code> から反映されます。</li>
+          <li><strong>店舗マスタ連携:</strong> Googleスプレッドシートの「店舗マスタ」タブをCSV公開し、そのURLを <code>STORE_MASTER_CSV_URL</code> に設定します（スプレッドシートの更新はGeminiアプリ等から直接編集して反映します）。</li>
         </ol>
-        <div class="modal-demo-box hidden" id="merge-webapp-box" style="margin-bottom: 12px;">
-          <div>
-            <strong>店舗マスタ即時集約（GAS Webアプリ）</strong>
-            <p class="modal-subtext">取込フォルダ内の新規スプレッドシートを「店舗マスタ」へ即時統合します。※作者のGoogleアカウントのみアクセス可能です。</p>
-          </div>
-          <div class="modal-demo-actions">
-            <a href="#" target="_blank" rel="noopener" class="btn-primary" id="open-merge-webapp-link">店舗マスタを集約する</a>
-          </div>
-        </div>
         <div class="modal-demo-box">
           <div>
             <strong>動作プレビュー（デモデータ）</strong>

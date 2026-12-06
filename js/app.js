@@ -74,7 +74,7 @@
       sort: 'id' // 'id' | 'prefecture' | 'rating' | 'visits'
     },
     selectedStoreId: null,
-    activeTile: 'gsi',
+    activeTile: 'osm',
     sheetExpanded: false
   };
 
@@ -127,8 +127,6 @@
 
     dom.guideModal = document.getElementById('guide-modal');
     dom.closeGuideBtn = document.getElementById('close-guide-btn');
-    dom.mergeWebappBox = document.getElementById('merge-webapp-box');
-    dom.openMergeWebappLink = document.getElementById('open-merge-webapp-link');
     dom.loadDemoLogsBtn = document.getElementById('load-demo-logs-btn');
     dom.clearDemoLogsBtn = document.getElementById('clear-demo-logs-btn');
     dom.toastContainer = document.getElementById('toast-container');
@@ -164,9 +162,18 @@
     return window.matchMedia('(max-width: 820px)').matches;
   }
 
+  function updateMobileSheetSummary(count) {
+    if (!dom.mobileSheetSummary) return;
+    const total = typeof count === 'number' ? count : getFilteredStores().length;
+    dom.mobileSheetSummary.textContent = state.sheetExpanded
+      ? `地図に戻る（${total}件）`
+      : `${total}件の店舗を表示中 · 一覧を見る`;
+  }
+
   function setSheetExpanded(expanded) {
     state.sheetExpanded = expanded;
     dom.sidebar.classList.toggle('sheet-expanded', expanded);
+    updateMobileSheetSummary();
   }
 
   function getStoreVisits(storeId) {
@@ -262,7 +269,7 @@
       }
     );
 
-    tileLayers.gsi.addTo(map);
+    tileLayers.osm.addTo(map);
 
     markerClusterGroup = L.markerClusterGroup({
       showCoverageOnHover: false,
@@ -937,9 +944,7 @@
     dom.resultsCount.textContent = `${filteredStores.length}件表示`;
     dom.resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters());
 
-    dom.mobileSheetSummary.textContent = state.sheetExpanded
-      ? `地図に戻る（${filteredStores.length}件表示中）`
-      : `${filteredStores.length}件の店舗を表示中 · タップして一覧を開く`;
+    updateMobileSheetSummary(filteredStores.length);
 
     if (filteredStores.length === 0) {
       dom.storeList.innerHTML = `
@@ -1177,15 +1182,6 @@
      ======================================================================== */
 
   function openGuideModal() {
-    const mergeWebappUrl = (CONFIG.STORE_MERGE_WEBAPP_URL || '').trim();
-    if (dom.mergeWebappBox && dom.openMergeWebappLink) {
-      if (mergeWebappUrl) {
-        dom.openMergeWebappLink.href = mergeWebappUrl;
-        dom.mergeWebappBox.classList.remove('hidden');
-      } else {
-        dom.mergeWebappBox.classList.add('hidden');
-      }
-    }
     dom.loadDemoLogsBtn.classList.toggle('hidden', state.usingDemoLogs);
     dom.clearDemoLogsBtn.classList.toggle('hidden', !state.usingDemoLogs);
     dom.guideModal.classList.remove('hidden');
@@ -1312,10 +1308,6 @@
     // Mobile bottom sheet handle
     dom.sheetHandleBtn.addEventListener('click', () => {
       setSheetExpanded(!state.sheetExpanded);
-      const count = getFilteredStores().length;
-      dom.mobileSheetSummary.textContent = state.sheetExpanded
-        ? `地図に戻る（${count}件表示中）`
-        : `${count}件の店舗を表示中 · タップして一覧を開く`;
     });
 
     // Refresh logs & store updates
