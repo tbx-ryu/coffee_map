@@ -235,10 +235,18 @@
           <code>js/config.js</code> にGoogleスプレッドシートの公開CSV URLとGoogleフォームURLを設定すると、個人の訪問記録がこのマップに自動反映されます。
         </p>
         <ol class="guide-steps">
-          <li><strong>Googleフォーム作成:</strong> 質問「店舗」を <strong>記述式（短文）</strong> で作成します（Webサイトのボタンから <code>ID: 店名</code> が自動入力されるため、新店舗追加時のフォーム編集は不要です）。</li>
-          <li><strong>スプレッドシート公開:</strong> 回答先スプレッドシートを「ファイル → 共有 → ウェブに公開」から CSV 形式で公開します。</li>
-          <li><strong>設定反映:</strong> <code>js/config.js</code> の <code>VISIT_LOG_CSV_URL</code>・<code>GOOGLE_FORM_URL</code>・<code>GOOGLE_FORM_STORE_ENTRY_ID</code> を記入します。</li>
+          <li><strong>訪問ログ連携:</strong> Googleフォームの質問「店舗」を <strong>記述式（短文）</strong> で作成し、公開CSV URLとフォームURLを <code>js/config.js</code> に設定します。</li>
+          <li><strong>店舗マスタ集約（GAS連携）:</strong> Geminiで出力した新規スプレッドシートをドライブの取込フォルダに入れると、GASが「店舗マスタ」シートへ自動統合して元ファイルを削除し、<code>STORE_MASTER_CSV_URL</code> から反映されます。</li>
         </ol>
+        <div class="modal-demo-box hidden" id="merge-webapp-box" style="margin-bottom: 12px;">
+          <div>
+            <strong>店舗マスタ即時集約（GAS Webアプリ）</strong>
+            <p class="modal-subtext">取込フォルダ内の新規スプレッドシートを「店舗マスタ」へ即時統合します。※作者のGoogleアカウントのみアクセス可能です。</p>
+          </div>
+          <div class="modal-demo-actions">
+            <a href="#" target="_blank" rel="noopener" class="btn-primary" id="open-merge-webapp-link">店舗マスタを集約する</a>
+          </div>
+        </div>
         <div class="modal-demo-box">
           <div>
             <strong>動作プレビュー（デモデータ）</strong>

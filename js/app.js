@@ -127,6 +127,8 @@
 
     dom.guideModal = document.getElementById('guide-modal');
     dom.closeGuideBtn = document.getElementById('close-guide-btn');
+    dom.mergeWebappBox = document.getElementById('merge-webapp-box');
+    dom.openMergeWebappLink = document.getElementById('open-merge-webapp-link');
     dom.loadDemoLogsBtn = document.getElementById('load-demo-logs-btn');
     dom.clearDemoLogsBtn = document.getElementById('clear-demo-logs-btn');
     dom.toastContainer = document.getElementById('toast-container');
@@ -410,21 +412,185 @@
      Data Loading (stores.json & Google Sheets CSV)
      ======================================================================== */
 
-  async function loadStores() {
-    const url = CONFIG.STORE_DATA_URL || './data/stores.json';
-    const res = await fetch(url, { cache: 'no-cache' });
-    if (!res.ok) {
-      throw new Error(`店舗データの読み込みに失敗しました (${res.status})`);
+  function parseStoreTags(rawTags, existingTags) {
+    if (Array.isArray(rawTags)) {
+      return rawTags.map((t) => String(t).replace(/^#/, '').trim()).filter(Boolean);
     }
-    const data = await res.json();
-    state.lastUpdated = data.last_updated || '';
-    state.stores = Array.isArray(data.stores) ? data.stores : [];
+    if (typeof rawTags === 'string') {
+      const trimmed = rawTags.trim();
+      if (!trimmed) {
+        return Array.isArray(existingTags) ? existingTags : [];
+      }
+      if (trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            return parsed.map((t) => String(t).replace(/^#/, '').trim()).filter(Boolean);
+          }
+        } catch {
+          // Fall back to delimiter split
+        }
+      }
+      return trimmed
+        .split(/[,、\s]+/)
+        .map((t) => t.replace(/^#/, '').trim())
+        .filter(Boolean);
+    }
+    return Array.isArray(existingTags) ? existingTags : [];
+  }
+
+  function normalizeIncomingStore(raw, existing) {
+    if (!raw || typeof raw !== 'object') return null;
+    const id = Number(raw.id);
+    if (!Number.isFinite(id) || id <= 0) return null;
+
+    const merged = existing ? { ...existing } : {};
+    Object.keys(raw).forEach((key) => {
+      if (key === 'id' || key === 'tags') return;
+      const val = raw[key];
+      if (val !== undefined && val !== null && val !== '') {
+        merged[key] = typeof val === 'string' ? val.trim() : val;
+      }
+    });
+    merged.id = id;
+
+    if (merged.lat !== undefined && merged.lat !== '') {
+      merged.lat = Number(merged.lat);
+    }
+    if (merged.lng !== undefined && merged.lng !== '') {
+      merged.lng = Number(merged.lng);
+    }
+
+    merged.tags = parseStoreTags(raw.tags, existing && existing.tags);
+
+    if (!merged.status) {
+      merged.status = 'active';
+    }
+
+    if (!existing) {
+      if (!merged.name || !Number.isFinite(merged.lat) || !Number.isFinite(merged.lng)) {
+        return null;
+      }
+    }
+
+    return merged;
+  }
+
+  function formatTimestampToDate(ts) {
+    if (!ts) return '';
+    const match = String(ts).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+    if (!match) return '';
+    const [, y, m, d] = match;
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
+  function getRowCellValue(row, primaryKey, fallbackKeys = []) {
+    const candidates = [primaryKey, ...fallbackKeys].filter(Boolean);
+    for (const key of candidates) {
+      if (row[key] !== undefined && row[key] !== null) {
+        const val = String(row[key]).trim();
+        if (val !== '') return val;
+      }
+    }
+    return '';
+  }
+
+  async function loadStoreMasterFromCsv(storeMap) {
+    const csvUrl = (CONFIG.STORE_MASTER_CSV_URL || '').trim();
+    if (!csvUrl) {
+      throw new Error('js/config.js の STORE_MASTER_CSV_URL が設定されていません');
+    }
+
+    const cacheBuster = csvUrl.includes('?') ? `&_t=${Date.now()}` : `?_t=${Date.now()}`;
+    const res = await fetch(`${csvUrl}${cacheBuster}`, { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error(`店舗マスタCSVの読み込みに失敗しました (HTTP ${res.status})`);
+    }
+    const csvText = await res.text();
+    const parsed = Papa.parse(csvText, {
+      header: true,
+      skipEmptyLines: true
+    });
+
+    const cols = CONFIG.STORE_MASTER_CSV_COLUMNS || {
+      id: 'id',
+      name: 'name',
+      branch: 'branch',
+      prefecture: 'prefecture',
+      lat: 'lat',
+      lng: 'lng',
+      address: 'address',
+      access: 'access',
+      hours: 'hours',
+      closed: 'closed',
+      notes: 'notes',
+      awards: 'awards',
+      features: 'features',
+      tags: 'tags',
+      status: 'status',
+      updatedAt: 'updated_at'
+    };
+
+    let appliedRows = 0;
+    let latestDate = '';
+
+    (parsed.data || []).forEach((row) => {
+      const rawId = getRowCellValue(row, cols.id, ['ID', '店舗id', '店舗ID']);
+      const storeId = Number(rawId);
+      if (!Number.isFinite(storeId) || storeId <= 0) return;
+
+      const rawStore = {
+        id: storeId,
+        name: getRowCellValue(row, cols.name, ['店名', '店舗名']),
+        branch: getRowCellValue(row, cols.branch, ['対象店舗', '支店', 'エリア']),
+        prefecture: getRowCellValue(row, cols.prefecture, ['都道府県', '都県']),
+        lat: getRowCellValue(row, cols.lat, ['緯度']),
+        lng: getRowCellValue(row, cols.lng, ['経度']),
+        address: getRowCellValue(row, cols.address, ['住所']),
+        access: getRowCellValue(row, cols.access, ['アクセス', '最寄駅・アクセス', '最寄駅']),
+        hours: getRowCellValue(row, cols.hours, ['営業時間']),
+        closed: getRowCellValue(row, cols.closed, ['定休日']),
+        notes: getRowCellValue(row, cols.notes, ['注意点', '予約・注意点', '備考', 'メモ']),
+        awards: getRowCellValue(row, cols.awards, ['受賞歴', '競技会実績・品評会背景']),
+        features: getRowCellValue(row, cols.features, ['特徴', '焙煎機・抽出・特徴']),
+        tags: getRowCellValue(row, cols.tags, ['タグ']),
+        status: getRowCellValue(row, cols.status, ['ステータス', '営業状況'])
+      };
+
+      const existing = storeMap.get(storeId);
+      const normalized = normalizeIncomingStore(rawStore, existing);
+      if (normalized) {
+        storeMap.set(normalized.id, normalized);
+        appliedRows++;
+
+        const rowDate = formatTimestampToDate(
+          getRowCellValue(row, cols.updatedAt, ['更新日', '最終更新日', 'タイムスタンプ'])
+        );
+        if (rowDate && rowDate > latestDate) {
+          latestDate = rowDate;
+        }
+      }
+    });
+
+    return { appliedRows, latestDate };
+  }
+
+  async function loadStores() {
+    const storeMap = new Map();
+    const { latestDate } = await loadStoreMasterFromCsv(storeMap);
+
+    state.lastUpdated = latestDate || '';
+    state.stores = Array.from(storeMap.values()).sort((a, b) => a.id - b.id);
 
     dom.lastUpdatedBadge.textContent = state.lastUpdated
       ? `データ更新: ${state.lastUpdated}`
       : 'データ読込済';
 
+    const prevPref = state.filters.prefecture;
     populatePrefectureSelect();
+    if (prevPref) {
+      dom.prefectureSelect.value = prevPref;
+    }
     populateTagChips();
   }
 
@@ -586,7 +752,7 @@
     sortedTags.forEach((tag) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'tag-chip';
+      btn.className = state.filters.tags.has(tag) ? 'tag-chip active' : 'tag-chip';
       btn.dataset.tag = tag;
       btn.textContent = `#${tag}`;
       btn.addEventListener('click', () => {
@@ -973,6 +1139,15 @@
      ======================================================================== */
 
   function openGuideModal() {
+    const mergeWebappUrl = (CONFIG.STORE_MERGE_WEBAPP_URL || '').trim();
+    if (dom.mergeWebappBox && dom.openMergeWebappLink) {
+      if (mergeWebappUrl) {
+        dom.openMergeWebappLink.href = mergeWebappUrl;
+        dom.mergeWebappBox.classList.remove('hidden');
+      } else {
+        dom.mergeWebappBox.classList.add('hidden');
+      }
+    }
     dom.loadDemoLogsBtn.classList.toggle('hidden', state.usingDemoLogs);
     dom.clearDemoLogsBtn.classList.toggle('hidden', !state.usingDemoLogs);
     dom.guideModal.classList.remove('hidden');
@@ -1105,8 +1280,9 @@
         : `${count}件の店舗を表示中 · タップして一覧を開く`;
     });
 
-    // Refresh logs
+    // Refresh logs & store updates
     dom.refreshLogsBtn.addEventListener('click', async () => {
+      await loadStores();
       await loadVisitLogs({ showFeedback: true });
       renderAll();
     });
@@ -1162,8 +1338,8 @@
       fitMapToFilteredStores();
     } catch (err) {
       console.error(err);
-      dom.storeList.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}<br>ローカル環境では簡易HTTPサーバー経由で開いてください。</div>`;
-      showToast('データの初期化に失敗しました');
+      dom.storeList.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}<br>js/config.js の STORE_MASTER_CSV_URL やスプレッドシートの公開設定をご確認ください。</div>`;
+      showToast('店舗マスタの読み込みに失敗しました');
     }
   }
 
