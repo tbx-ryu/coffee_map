@@ -1,0 +1,31 @@
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+._*
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.code-workspace
+
+# Logs, temporary & backup files
+*.log
+*.tmp
+*.bak
+*.orig
+
+# Local environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Optional local tooling / caches
+node_modules/
+__pycache__/
+.pytest_cache/
+.venv/
