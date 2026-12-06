@@ -531,10 +531,48 @@
       updatedAt: 'updated_at'
     };
 
+    const fields = (parsed.meta && Array.isArray(parsed.meta.fields)) ? parsed.meta.fields : [];
+    const idCandidates = [cols.id, 'id', 'ID', '店舗id', '店舗ID'].filter(Boolean);
+    const hasIdHeader = fields.some((f) => idCandidates.includes(String(f || '').trim()));
+
+    let rowsToProcess = parsed.data || [];
+    if (!hasIdHeader) {
+      // 1行目にヘッダー行がなく直接データが入っている場合、固定列順でマッピングする
+      const positionalParsed = Papa.parse(csvText, {
+        header: false,
+        skipEmptyLines: true
+      });
+      const positionalKeys = [
+        cols.id || 'id',
+        cols.name || 'name',
+        cols.branch || 'branch',
+        cols.prefecture || 'prefecture',
+        cols.lat || 'lat',
+        cols.lng || 'lng',
+        cols.address || 'address',
+        cols.access || 'access',
+        cols.hours || 'hours',
+        cols.closed || 'closed',
+        cols.notes || 'notes',
+        cols.awards || 'awards',
+        cols.features || 'features',
+        cols.tags || 'tags',
+        cols.status || 'status',
+        cols.updatedAt || 'updated_at'
+      ];
+      rowsToProcess = (positionalParsed.data || []).map((cells) => {
+        const obj = {};
+        positionalKeys.forEach((key, idx) => {
+          obj[key] = cells[idx] !== undefined ? cells[idx] : '';
+        });
+        return obj;
+      });
+    }
+
     let appliedRows = 0;
     let latestDate = '';
 
-    (parsed.data || []).forEach((row) => {
+    rowsToProcess.forEach((row) => {
       const rawId = getRowCellValue(row, cols.id, ['ID', '店舗id', '店舗ID']);
       const storeId = Number(rawId);
       if (!Number.isFinite(storeId) || storeId <= 0) return;

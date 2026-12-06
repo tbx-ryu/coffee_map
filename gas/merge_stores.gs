@@ -17,7 +17,7 @@ const CONFIG = {
 
   // 取り込み待ちスプレッドシートを入れるGoogleドライブのフォルダID
   // フォルダを開いたときのURL `https://drive.google.com/drive/folders/【ここ】` を貼り付けてください
-  INBOX_FOLDER_ID: 'ここにフォルダIDを貼り付け',
+  INBOX_FOLDER_ID: '1U4OJAHTnYtJFQSnh915WXwfHh6_1Zbp7',
 
   // 処理完了後に元ファイルをゴミ箱へ移動するか（安全のため完全削除ではなくゴミ箱移動）
   TRASH_PROCESSED_FILES: true,
@@ -74,7 +74,7 @@ function formatToday_() {
 }
 
 /**
- * 「店舗マスタ」シートを取得（なければ作成・ヘッダー設定）
+ * 「店舗マスタ」シートを取得（なければ作成・ヘッダー行がなければ1行目に補完）
  */
 function ensureMasterSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -84,6 +84,15 @@ function ensureMasterSheet_() {
   }
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(MASTER_HEADERS);
+    sheet.setFrozenRows(1);
+    return sheet;
+  }
+
+  const firstCell = String(sheet.getRange(1, 1).getValue() || '').trim().toLowerCase();
+  const idAliases = (HEADER_ALIASES.id || ['id']).map((a) => a.toLowerCase());
+  if (!idAliases.includes(firstCell)) {
+    sheet.insertRowBefore(1);
+    sheet.getRange(1, 1, 1, MASTER_HEADERS.length).setValues([MASTER_HEADERS]);
     sheet.setFrozenRows(1);
   }
   return sheet;
@@ -203,10 +212,7 @@ function mergeInboxSpreadsheets() {
   }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const masterSheet = ss.getSheetByName(CONFIG.MASTER_SHEET_NAME);
-  if (!masterSheet) {
-    throw new Error(`シート「${CONFIG.MASTER_SHEET_NAME}」が見つかりません。先に setupMasterSheet() を実行してください。`);
-  }
+  const masterSheet = ensureMasterSheet_();
 
   const folder = DriveApp.getFolderById(CONFIG.INBOX_FOLDER_ID);
   const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
