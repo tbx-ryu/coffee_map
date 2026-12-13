@@ -32,31 +32,17 @@
       <!-- List View -->
       <div class="sidebar-list-view" id="sidebar-list-view">
         <header class="sidebar-header">
-          <div class="brand-row">
-            <div class="brand-title-group">
-              <span class="brand-mark" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
-                  <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"></path>
-                  <line x1="6" y1="2" x2="6" y2="4"></line>
-                  <line x1="10" y1="2" x2="10" y2="4"></line>
-                  <line x1="14" y1="2" x2="14" y2="4"></line>
-                </svg>
-              </span>
-              <div>
-                <h1 class="brand-title">Coffee Map Japan</h1>
-                <p class="brand-subtitle">全国スペシャルティコーヒー巡り</p>
-              </div>
-            </div>
+          <div class="masthead-top">
+            <span class="masthead-eyebrow">SPECIALTY COFFEE DIRECTORY · JAPAN</span>
             <div class="header-actions">
               <button type="button" class="icon-btn" id="refresh-logs-btn" title="訪問ログを再読み込み" aria-label="訪問ログを再読み込み">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
                   <path d="M21 3v5h-5"></path>
                 </svg>
               </button>
               <button type="button" class="icon-btn" id="open-guide-btn" title="連携設定・使い方" aria-label="連携設定・使い方">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="12" r="10"></circle>
                   <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
                   <line x1="12" y1="17" x2="12.01" y2="17"></line>
@@ -65,34 +51,41 @@
             </div>
           </div>
 
-          <div class="meta-status-row">
-            <span class="meta-badge" id="last-updated-badge">更新: -</span>
-            <span class="sync-status" id="sync-status-text">ログ読込中...</span>
+          <div class="masthead-title-block">
+            <h1 class="brand-title">Coffee Map</h1>
+            <p class="brand-subtitle">全国スペシャルティコーヒー巡り</p>
           </div>
 
-          <!-- Progress Stats -->
-          <div class="stats-grid" aria-label="訪問サマリー">
-            <div class="stat-card">
-              <span class="stat-label">訪問済み</span>
+          <!-- Editorial Index Strip -->
+          <div class="stats-strip" aria-label="訪問サマリー">
+            <div class="stat-cell">
+              <span class="stat-label">VISITED</span>
               <div class="stat-value-row">
                 <strong class="stat-value" id="stat-visited">0</strong>
-                <span class="stat-sub" id="stat-total">/ 0店</span>
+                <span class="stat-sub" id="stat-total">/ 0</span>
               </div>
             </div>
-            <div class="stat-card">
-              <span class="stat-label">制覇都道府県</span>
+            <div class="stat-cell">
+              <span class="stat-label">PREFECTURES</span>
               <div class="stat-value-row">
                 <strong class="stat-value" id="stat-prefectures">0</strong>
                 <span class="stat-sub">/ 47</span>
               </div>
             </div>
-            <div class="stat-card">
-              <span class="stat-label">総訪問回数</span>
+            <div class="stat-cell">
+              <span class="stat-label">LOGS</span>
               <div class="stat-value-row">
                 <strong class="stat-value" id="stat-visits">0</strong>
-                <span class="stat-sub">回</span>
               </div>
             </div>
+          </div>
+          <div class="stats-progress" aria-hidden="true">
+            <span class="stats-progress-fill" id="stat-progress-fill"></span>
+          </div>
+
+          <div class="meta-status-row">
+            <span class="meta-badge" id="last-updated-badge">更新: -</span>
+            <span class="sync-status" id="sync-status-text">ログ読込中...</span>
           </div>
         </header>
 

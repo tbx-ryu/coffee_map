@@ -108,6 +108,7 @@
     dom.statTotal = document.getElementById('stat-total');
     dom.statPrefectures = document.getElementById('stat-prefectures');
     dom.statVisits = document.getElementById('stat-visits');
+    dom.statProgressFill = document.getElementById('stat-progress-fill');
 
     dom.searchInput = document.getElementById('search-input');
     dom.searchClearBtn = document.getElementById('search-clear-btn');
@@ -304,11 +305,11 @@
 
   function createPinIcon(store, visited, selected) {
     const isClosed = store.status && store.status !== 'active';
-    let fill = '#b85d3b';
+    let fill = '#a84928';
     if (isClosed) {
-      fill = '#8c8580';
+      fill = '#857e76';
     } else if (visited) {
-      fill = '#2e6f52';
+      fill = '#215740';
     }
 
     const innerIcon = visited
@@ -336,22 +337,21 @@
   function createPopupHtml(store) {
     const stats = getStoreStats(store.id);
     const isClosed = store.status && store.status !== 'active';
+    const indexLabel = `NO.${String(store.id).padStart(2, '0')}`;
 
     let badgeHtml = '';
     if (isClosed) {
       badgeHtml = `<span class="visit-badge closed-status">${escapeHtml(getStatusLabel(store.status))}</span>`;
     } else if (stats.visited) {
-      badgeHtml = `<span class="visit-badge visited">✓ ${stats.count}回訪問 ${stats.avgRating ? `★${stats.avgRating.toFixed(1)}` : ''}</span>`;
-    } else {
-      badgeHtml = '<span class="visit-badge unvisited">未訪問</span>';
+      badgeHtml = `<span class="visit-badge visited">✓ ${stats.count}回訪問${stats.avgRating ? ` · ★${stats.avgRating.toFixed(1)}` : ''}</span>`;
     }
 
     return `
       <div class="map-popup">
-        <div class="map-popup-pref">${escapeHtml(store.prefecture)}</div>
+        <div class="map-popup-pref">${indexLabel} · ${escapeHtml(store.prefecture)}</div>
         <h3 class="map-popup-title">${escapeHtml(store.name)}</h3>
         ${store.branch ? `<div class="map-popup-branch">${escapeHtml(store.branch)}</div>` : ''}
-        <div class="map-popup-status">${badgeHtml}</div>
+        ${badgeHtml ? `<div class="map-popup-status">${badgeHtml}</div>` : ''}
         <div class="map-popup-actions">
           <button type="button" class="popup-btn" data-popup-action="detail" data-store-id="${store.id}">詳細を見る</button>
           <button type="button" class="popup-btn primary" data-popup-action="log" data-store-id="${store.id}">訪問を記録</button>
@@ -799,7 +799,7 @@
       btn.type = 'button';
       btn.className = state.filters.tags.has(tag) ? 'tag-chip active' : 'tag-chip';
       btn.dataset.tag = tag;
-      btn.textContent = `#${tag}`;
+      btn.textContent = tag;
       btn.addEventListener('click', () => {
         if (state.filters.tags.has(tag)) {
           state.filters.tags.delete(tag);
@@ -935,9 +935,16 @@
     });
 
     dom.statVisited.textContent = String(visitedStoreIds.size);
-    dom.statTotal.textContent = `/ ${activeStores.length}店`;
+    dom.statTotal.textContent = `/ ${activeStores.length}`;
     dom.statPrefectures.textContent = String(visitedPrefectures.size);
     dom.statVisits.textContent = String(totalVisits);
+
+    if (dom.statProgressFill) {
+      const pct = activeStores.length > 0
+        ? Math.min(100, Math.round((visitedStoreIds.size / activeStores.length) * 100))
+        : 0;
+      dom.statProgressFill.style.width = `${pct}%`;
+    }
   }
 
   function renderStoreList(filteredStores) {
@@ -971,33 +978,32 @@
       if (isClosed) {
         badgeHtml = `<span class="visit-badge closed-status">${escapeHtml(getStatusLabel(store.status))}</span>`;
       } else if (stats.visited) {
-        badgeHtml = `<span class="visit-badge visited">✓ ${stats.count}回 ${stats.avgRating ? `★${stats.avgRating.toFixed(1)}` : ''}</span>`;
-      } else {
-        badgeHtml = '<span class="visit-badge unvisited">未訪問</span>';
+        badgeHtml = `<span class="visit-badge visited">✓ ${stats.count}回${stats.avgRating ? ` · ★${stats.avgRating.toFixed(1)}` : ''}</span>`;
       }
 
-      const tagsHtml = (store.tags || [])
-        .map((t) => `<span class="mini-tag">#${escapeHtml(t)}</span>`)
-        .join('');
+      const tagsText = (store.tags || []).map(escapeHtml).join(' · ');
+      const rowIndex = String(store.id).padStart(2, '0');
 
       card.innerHTML = `
-        <div class="store-card-top">
-          <div>
-            <div class="store-card-location">
-              <span class="pref-pill">${escapeHtml(store.prefecture)}</span>
-              <span>#${store.id}</span>
-            </div>
-            <h3 class="store-card-name">${escapeHtml(store.name)}</h3>
-            ${store.branch ? `<div class="store-card-branch">${escapeHtml(store.branch)}</div>` : ''}
+        <div class="store-row-index">${rowIndex}</div>
+        <div class="store-row-body">
+          <div class="store-card-top">
+            <span class="store-pref-label">${escapeHtml(store.prefecture)}</span>
+            ${badgeHtml}
           </div>
-          ${badgeHtml}
+          <h3 class="store-card-name">${escapeHtml(store.name)}</h3>
+          ${store.branch ? `<div class="store-card-branch">${escapeHtml(store.branch)}</div>` : ''}
+          ${
+            store.access || store.hours
+              ? `<div class="store-card-meta">
+                  ${store.access ? `<div class="store-meta-line"><span class="meta-key">ACCESS</span><span>${escapeHtml(store.access)}</span></div>` : ''}
+                  ${store.hours ? `<div class="store-meta-line"><span class="meta-key">HOURS</span><span>${escapeHtml(store.hours)}</span></div>` : ''}
+                </div>`
+              : ''
+          }
+          ${store.awards ? `<div class="store-card-award">${escapeHtml(store.awards)}</div>` : ''}
+          ${tagsText ? `<div class="store-card-tags">${tagsText}</div>` : ''}
         </div>
-        <div class="store-card-meta">
-          ${store.access ? `<div>🚉 ${escapeHtml(store.access)}</div>` : ''}
-          ${store.hours ? `<div>🕒 ${escapeHtml(store.hours)}</div>` : ''}
-        </div>
-        ${store.awards ? `<div class="store-card-award">${escapeHtml(store.awards)}</div>` : ''}
-        ${tagsHtml ? `<div class="store-card-tags">${tagsHtml}</div>` : ''}
       `;
 
       card.addEventListener('click', () => {
@@ -1049,44 +1055,40 @@
     if (isClosed) {
       statusBadge = `<span class="visit-badge closed-status">${escapeHtml(getStatusLabel(store.status))}</span>`;
     } else if (stats.visited) {
-      statusBadge = `<span class="visit-badge visited">✓ ${stats.count}回訪問 ${stats.avgRating ? `· 平均 ★${stats.avgRating.toFixed(1)}` : ''}</span>`;
-    } else {
-      statusBadge = '<span class="visit-badge unvisited">未訪問</span>';
+      statusBadge = `<span class="visit-badge visited">✓ ${stats.count}回訪問${stats.avgRating ? ` · 平均 ★${stats.avgRating.toFixed(1)}` : ''}</span>`;
     }
 
-    const tagsHtml = (store.tags || [])
-      .map((t) => `<span class="mini-tag">#${escapeHtml(t)}</span>`)
-      .join('');
+    const tagsText = (store.tags || []).map(escapeHtml).join(' · ');
+    const indexLabel = `NO.${String(store.id).padStart(2, '0')}`;
 
     const visitsHtml = visits.length > 0
       ? visits
           .map(
             (v) => `
-          <div class="visit-log-card">
+          <article class="visit-log-entry">
             <div class="visit-log-header">
               <span class="visit-log-date">${escapeHtml(v.visitDate || v.timestamp || '日付未記入')}</span>
               ${v.rating ? `<span class="rating-stars" aria-label="評価 ${v.rating}">${renderStars(v.rating)}</span>` : ''}
             </div>
             ${
               v.beans || v.brewMethod
-                ? `<div class="visit-log-chips">
-                    ${v.beans ? `<span class="log-chip">🫘 ${escapeHtml(v.beans)}</span>` : ''}
-                    ${v.brewMethod ? `<span class="log-chip">☕ ${escapeHtml(v.brewMethod)}</span>` : ''}
+                ? `<div class="visit-log-meta">
+                    ${v.beans ? `<div class="store-meta-line"><span class="meta-key">BEANS</span><span>${escapeHtml(v.beans)}</span></div>` : ''}
+                    ${v.brewMethod ? `<div class="store-meta-line"><span class="meta-key">METHOD</span><span>${escapeHtml(v.brewMethod)}</span></div>` : ''}
                   </div>`
                 : ''
             }
             ${v.memo ? `<p class="visit-log-memo">${escapeHtml(v.memo)}</p>` : ''}
-          </div>
+          </article>
         `
           )
           .join('')
-      : '<div class="empty-state" style="padding: 18px 8px;">まだ訪問記録がありません。<br>上のボタンからGoogleフォームで記録できます。</div>';
+      : '<div class="empty-state" style="padding: 18px 0;">まだ訪問記録がありません。<br>上のボタンからGoogleフォームで記録できます。</div>';
 
     dom.detailContent.innerHTML = `
       <section class="detail-hero">
-        <div class="detail-badges">
-          <span class="pref-pill">${escapeHtml(store.prefecture)}</span>
-          <span class="meta-badge">ID: ${store.id}</span>
+        <div class="detail-eyebrow-row">
+          <span class="detail-eyebrow">${indexLabel} · ${escapeHtml(store.prefecture)}</span>
           ${statusBadge}
         </div>
         <h2 class="detail-name">${escapeHtml(store.name)}</h2>
@@ -1098,33 +1100,33 @@
       </section>
 
       <section class="detail-section">
-        <h3 class="detail-section-title">店舗情報</h3>
+        <h3 class="detail-section-title">INFORMATION</h3>
         <dl class="info-dl">
           <dt>住所</dt><dd>${escapeHtml(store.address || '-')}</dd>
           <dt>アクセス</dt><dd>${escapeHtml(store.access || '-')}</dd>
           <dt>営業時間</dt><dd>${escapeHtml(store.hours || '-')}</dd>
           <dt>定休日</dt><dd>${escapeHtml(store.closed || '-')}</dd>
         </dl>
-        ${store.notes ? `<div class="detail-note-callout"><strong>注意点・メモ:</strong> ${escapeHtml(store.notes)}</div>` : ''}
+        ${store.notes ? `<div class="detail-note-callout"><strong>NOTE:</strong> ${escapeHtml(store.notes)}</div>` : ''}
       </section>
 
       ${
-        store.awards || store.features || tagsHtml
+        store.awards || store.features || tagsText
           ? `<section class="detail-section">
-              <h3 class="detail-section-title">実績・特徴</h3>
+              <h3 class="detail-section-title">AWARDS &amp; PROFILE</h3>
               <dl class="info-dl">
                 ${store.awards ? `<dt>受賞・実績</dt><dd>${escapeHtml(store.awards)}</dd>` : ''}
                 ${store.features ? `<dt>特徴</dt><dd>${escapeHtml(store.features)}</dd>` : ''}
+                ${tagsText ? `<dt>キーワード</dt><dd class="detail-tags-text">${tagsText}</dd>` : ''}
               </dl>
-              ${tagsHtml ? `<div class="store-card-tags" style="margin-top: 12px;">${tagsHtml}</div>` : ''}
             </section>`
           : ''
       }
 
-      <section class="detail-section">
+      <section class="detail-section detail-journal-section">
         <h3 class="detail-section-title">
-          <span>訪問ログ</span>
-          <span>${visits.length}件</span>
+          <span>TASTING JOURNAL</span>
+          <span class="journal-count">${visits.length} ENTRIES</span>
         </h3>
         <div class="visit-log-list">${visitsHtml}</div>
       </section>

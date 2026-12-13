@@ -24,6 +24,9 @@ Desktop.ini
 .env.local
 .env.*.local
 
+# Local research / notes
+research/
+
 # Optional local tooling / caches
 node_modules/
 __pycache__/
